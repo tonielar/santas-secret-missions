@@ -213,15 +213,7 @@ async function start() {
     ui.show(world.stop);
   });
   window.addEventListener('village-celebration', () => world.celebrate());
-  // Onboarding returns to the first stop that the visitor can explore.
-  let firstJourney = false;
-  document.getElementById('start-button').addEventListener('click', () => (firstJourney = true));
-  document.getElementById('rules-next').addEventListener('click', () => {
-    if (firstJourney) {
-      firstJourney = false;
-      world.navigate(1, true);
-    }
-  });
+  // Closing the invitation and rules leaves the camera at Welcome Square.
   const notices = document.querySelector('.app-notices');
   if (notices) {
     const freshButton = document.createElement('button');

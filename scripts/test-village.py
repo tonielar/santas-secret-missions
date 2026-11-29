@@ -80,6 +80,9 @@ def onboard(p, variant):
     p.locator('#setup-begin').click();visible(p,'#intro-dialog')
     p.locator('#start-button').click();visible(p,'#rules-dialog')
     p.locator('#rules-next').click()
+    # Finishing onboarding must not automatically navigate to house 1.
+    p.wait_for_timeout(1500)
+    stop(p,0)
     assert p.evaluate('VillageCalendar.elf()') == variant
 
 def five_taps(p, selector):
