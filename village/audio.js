@@ -96,8 +96,23 @@ export function createAudio(onChange) {
       // Call play directly within the trusted click, before any await.
       // Keep native playback on iOS; desktop preserves the live synthesizer.
       if (ios) {
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = 'playback';
+        } catch { /* Older iOS versions do not support audioSession. */ }
         if (!media) media = makeMusic();
-        await media.play();
+        const started = media.play();
+        // Keep the original interaction effects where Web Audio is supported.
+        // Failure to unlock effects must never prevent native music playback.
+        try {
+          if (!ctx) {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            master = ctx.createGain();
+            master.gain.value = 0.46;
+            master.connect(ctx.destination);
+          }
+          ctx.resume().catch(() => {});
+        } catch { /* Music uses its own independent playback route. */ }
+        await started;
         if (attempt !== generation || !enabled) return;
         return;
       }
