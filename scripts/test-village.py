@@ -298,6 +298,24 @@ def verify_owner_workbench(browser):
     assert page.evaluate('SantaStorage.get(12).then(record=>record.filename)')=='owner.html'
     page.close()
 
+def verify_ios_music(browser):
+    page=setup(browser,390,844,is_mobile=True,has_touch=True,
+        user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1')
+    page.add_init_script("""if(self===top) {
+      localStorage.setItem('paper-village-missions-2026-olivia',JSON.stringify({name:'Robin',onboarded:true,setupComplete:true}));
+      const NativeAudio=window.Audio;
+      window.Audio=function(...args) {
+        const media=new NativeAudio(...args); window.testMusic=media; return media;
+      };
+    }""")
+    page.goto(ORIGIN);stop(page,0)
+    page.locator('.v-speaker').tap()
+    page.wait_for_function('window.testMusic && !testMusic.paused && testMusic.currentTime > 0.1')
+    assert page.evaluate('testMusic.loop && testMusic.duration > 10')
+    page.locator('.v-speaker').tap()
+    page.wait_for_function('testMusic.paused')
+    page.close()
+
 def benchmark(browser):
     for width,height in [(1440,900),(390,844)]:
         page=setup(browser,width,height,is_mobile=width<700,has_touch=width<700)
@@ -333,5 +351,6 @@ with http_fixture() as ORIGIN, sync_playwright() as playwright:
         else:
             run(browser)
             verify_owner_workbench(browser)
+            verify_ios_music(browser)
     finally:browser.close()
     if not args.motion_benchmark:print('PASS: circle, inputs, locks, onboarding, owner mode, languages, audio, mission lifecycle, local files, sandbox, reduced motion and fallback')

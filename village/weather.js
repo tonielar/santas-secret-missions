@@ -1,14 +1,14 @@
 import * as T from './vendor/three.module.min.js';
 import { STEP, RADIUS, position } from './landscape.js';
 // Local snow fields remain attached to their own plot during a camera turn.
-const densities = [32, 16, 46, 36, 10, 13, 14, 9, 80, 41, 21, 9, 31];
+const densities = [120, 80, 158, 130, 62, 72, 76, 58, 240, 145, 95, 60, 120];
 export function makeWeather(scene) {
   const fields = [],
     snow = new T.PointsMaterial({
-      size: 0.061,
-      color: '#fff3df',
+      size: 0.15,
+      color: '#fff9ed',
       transparent: true,
-      opacity: 0.77,
+      opacity: 0.93,
       depthWrite: false,
     });
   for (let i = 0; i < 13; i++) {
@@ -70,10 +70,10 @@ export function makeWeather(scene) {
       for (let n = 0; n < seed.length; n++) {
         const k = n * 3,
           s = seed[n],
-          rate = 0.27 + 0.5 * s;
+          rate = 0.42 + 0.62 * s;
         slots[k] = (s - 0.5) * 15 + 0.33 * Math.sin(t * 0.7 + n);
         slots[k + 1] = 10 - ((s * 63 + t * rate) % 10);
-        slots[k + 2] = (seed[(n + 7) % seed.length] - 0.45) * 11;
+        slots[k + 2] = (seed[(n + 7) % seed.length] - 0.38) * 17;
       }
       dots.geometry.attributes.position.needsUpdate = true;
     }
