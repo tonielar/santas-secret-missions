@@ -1,11 +1,37 @@
-// A quiet original celesta waltz, synthesized locally after an explicit tap.
+// An original cheerful Christmas workshop melody, played after an explicit tap.
 export function createAudio(onChange) {
   let ctx,
     master,
     timer,
     enabled = false,
     beat = 0;
-  const tune = [76, 0, 79, 74, 0, 71, 72, 76, 79, 0, 76, 0, 74, 0, 77, 71, 74, 0, 72, 0, 67, 0, 0, 0];
+  // Bright C major, a bouncy 4/4 pulse, little bell answers and a warm bass.
+  const step = 0.28;
+  const tune = [
+    76,79,76,79,81,79,76,0,
+    77,81,79,77,76,77,81,0,
+    74,79,83,81,79,74,79,0,
+    76,79,84,83,81,79,76,0,
+    81,84,83,81,79,76,81,0,
+    77,81,84,81,79,77,81,0,
+    79,83,86,84,83,81,79,0,
+    76,79,84,79,76,74,72,0,
+  ];
+  const chords = [[48,55,60,64],[53,60,65,69],[43,55,59,62],[48,55,60,64],
+    [45,52,57,60],[53,60,65,69],[43,55,59,62],[48,55,60,64]];
+  function score(i, play) {
+    const n = tune[i], chord = chords[Math.floor(i/8)], pulse = i % 8;
+    if (n) {
+      play(n,0.42,0.13,false);
+      if (pulse === 0 || pulse === 4) play(n+12,0.24,0.023,false);
+    }
+    if (pulse === 0 || pulse === 4) play(chord[pulse === 0 ? 0 : 1],0.48,0.065,true);
+    if (pulse === 2 || pulse === 6) {
+      play(chord[2],0.25,0.040,true);
+      play(chord[3],0.25,0.027,false);
+    }
+    if (pulse === 7) play(chord[3]+12,0.19,0.028,false);
+  }
   // A native media element gives iOS Safari and standalone web apps a
   // separate music playback route, independent of Web Audio's silent-mode
   // behaviour. Generate a short seamless WAV from the existing melody.
@@ -14,7 +40,7 @@ export function createAudio(onChange) {
   let media;
   let generation = 0;
   function makeMusic() {
-    const rate = 22050, step = 0.445;
+    const rate = 22050;
     const count = Math.round(tune.length * step * rate);
     const samples = new Float32Array(count);
     function add(midi, start, length, gain, triangle = false) {
@@ -30,14 +56,8 @@ export function createAudio(onChange) {
         samples[(first + i) % count] += wave * gain * attack * decay;
       }
     }
-    const bass = [48, 43, 45, 43, 50, 43, 48, 43];
-    tune.forEach((n, i) => {
-      if (n) {
-        add(n, i * step, 1.1, 0.12);
-        add(n + 12, i * step, 0.32, 0.018);
-      }
-      if (i % 3 === 0) add(bass[Math.floor(i / 3)], i * step, 1.5, 0.075, true);
-    });
+    tune.forEach((_,i) => score(i,(n,length,gain,triangle) =>
+      add(n,i*step,length,gain,triangle)));
     const data = new ArrayBuffer(44 + count * 2), v = new DataView(data);
     const tag = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
     tag(0, 'RIFF'); v.setUint32(4, data.byteLength - 8, true); tag(8, 'WAVE');
@@ -72,14 +92,9 @@ export function createAudio(onChange) {
   }
   function tick() {
     if (!enabled || document.hidden) return;
-    const n = tune[beat % tune.length],
-      at = ctx.currentTime + 0.02;
-    if (n) {
-      note(n, at, 1.1, 0.12);
-      note(n + 12, at, 0.32, 0.018);
-    }
-    if (beat % 3 === 0)
-      note([48, 43, 45, 43, 50, 43, 48, 43][Math.floor(beat / 3) % 8], at, 1.5, 0.075, 'triangle');
+    const at = ctx.currentTime + 0.02;
+    score(beat % tune.length,(n,length,gain,triangle) =>
+      note(n,at,length,gain,triangle ? 'triangle' : 'sine'));
     beat++;
   }
   async function toggle() {
@@ -125,7 +140,7 @@ export function createAudio(onChange) {
       await ctx.resume();
       if (attempt !== generation || !enabled) return;
       tick();
-      timer = setInterval(tick, 445);
+      timer = setInterval(tick, Math.round(step * 1000));
     } catch {
       if (attempt !== generation) return;
       enabled = false;
